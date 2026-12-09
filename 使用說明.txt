@@ -1,0 +1,31 @@
+TIM'S VINYL ARCHIVE V4.1 — AI × DISCOGS
+
+【先備份】在 V3.4 匯出 JSON，保留在 iPhone 檔案，不要上傳公開 GitHub。
+【更新】只上傳 index.html 至原本儲存庫根目錄，commit 到 main；部署成功後，用原本 Safari 開啟。首頁應顯示 V4.1。舊資料從 localStorage 遷移到 IndexedDB，舊資料保留作為遷移前副本。V4.0 後新增的資料只存 IndexedDB，勿直接退回舊版，若需回退先匯出新版 JSON。看到「本機資料庫已儲存」再關閉。不要清除 Safari 網站資料。跨裝置同步仍需原本的私人伺服器；1000 張照片的伺服器容量及限制需另行驗證。
+
+【會員模式：不額外設定 API】
+1. 點 AI 批次入庫，選取相簿或逐張拍照，每張照片一張專輯。建議先試 6 張；最多 20 張。
+2. 下載編號拼圖（每 6 張一張拼圖；iPhone 若阻擋多檔下載，改為每批 6 張）。複製 AI 提示詞。
+3. 開啟 ChatGPT 或 Gemini，附上拼圖，貼上提示詞。模型可能有用量限制。回覆只需 JSON。
+4. 回到網站貼上 JSON，按解析並預覽候選，檢查照片編號、歌手、專輯與資料。未知版次留空，手動確認片數（未填預設 1）。可套用共同位置、店家、日期，重複資料需明確允許或取消。所有候選皆待核對。
+5. 確認批次入庫；看到已寫入才開始下一批。未完成草稿可下載或還原，草稿包含照片，勿上傳 GitHub。草稿非自動保存。
+6. Spotify 搜尋可逐筆使用；分享專輯連結貼入候選，詳情頁即可顯示內嵌播放器。AI 不猜 Spotify ID。
+
+【選用：直接 API 模式】
+以下是可自行部署的 Cloudflare Workers 代理程式，非已上線服務。會員與 API 計費分開。
+1. 登入 Cloudflare Dashboard > Workers & Pages > 建立 Worker。將 ai-worker.mjs 內容貼至程式編輯器（ES module），部署。
+2. Worker 的 Settings > Variables and Secrets：設置 AI_ACCESS_TOKEN（自行產生至少 24 字元的高強度隨機密鑰）；OPENAI_API_KEY 和/或 GEMINI_API_KEY 使用 Secret 類型。不要放到 GitHub、不要在收藏網站輸入供應商 API key。
+3. ALLOWED_ORIGIN 設為 https://timwang0217.github.io（不含路徑及尾斜線）；OPENAI_MODEL、GEMINI_MODEL 分別填入你 API 帳戶可用且支援影像輸入的模型名稱。請查閱供應商當前模型列表。OpenAI: https://platform.openai.com/api-keys ；Gemini: https://aistudio.google.com/apikey 。
+4. 網站 AI 工作室 > 選用直接呼叫，貼 Worker HTTPS URL、AI_ACCESS_TOKEN（代理密鑰，不是供應商 API key），選服務。勾選 1–10 張照片、確認傳輸與費用後執行；結果仍須人工確認。設定不永久存於瀏覽器。若需要換模型，改 Worker 環境變數。
+5. 設定供應商帳戶預算及用量限制，先用一張照片試跑。代理只允許指定來源和密鑰，但非完整企業級安全方案；尚未做伺服器端每日額度限制，請勿分享密鑰，必要時撤銷或輪替。AI 供應商可能按其政策處理或保留傳入照片。
+
+【測試範圍】JavaScript 語法、Chromium 手機尺寸 DOM 操作、模擬 IndexedDB 寫入與讀回（1000+ 筆含縮圖、48 張分頁）、舊資料遷移、批次確認與重複警示、照片編號對應、代理認證與模擬 GPT/Gemini 回應。測試環境封鎖實際網站導航，因此真實 IndexedDB / iPhone 持久化、相機、多檔下載、外部模型及 Spotify 串流均需實機驗證。建議先用 6–10 張並完成備份，再大量入庫。
+
+【V4.1：Discogs 批次交叉比對】
+1. 先撤銷先前已分享過的 Discogs Token，從 https://www.discogs.com/settings/developers 重新產生。只貼在網站的 AI 批次入庫 > Discogs / Spotify 智慧比對 > Discogs Token；不會寫入程式、備份或草稿。
+2. 先用 AI JSON 或文字清單建立候選，勾選需要查詢的唱片。按批次查詢未完成。依條碼、目錄編號或歌手與專輯查詢，單次請求至少間隔 1.5 秒；遇 429/503 等會退避重試。可停止後繼續未完成資料。
+3. 批次補全專輯基本資料只在候選歌手、專輯與母版一致且母版資料吻合時補原始年份及曲風。選此實體版本則需人工確認，才會讀取版本詳細資料並補空欄位，保留原本資料與實體待核對狀態。請以自己的封面照片為主。候選查詢結果只在本頁記憶體。
+4. Spotify 批次配對需要有效 Spotify Access Token，請選擇正確數位專輯後設定連結。無 Token 可使用 Spotify 搜尋後貼上分享連結。
+5. 首頁千張收藏計畫顯示已收藏專輯、剩餘目標、待核對版本與缺漏資料。既有收藏補全工作區可依缺漏、待核對或未連結 Spotify，每批最多 20 筆載入；只補空欄位，不會新增重複版本或改價格、品相、核對狀態。關閉前先儲存，補全模式未完成候選不會自動保存。
+6. V4.1 延用 V4.0 IndexedDB 及原有欄位。不要清除網站資料。請先匯出備份；更新後先以 6 張實測。
+【V4.1 測試】通過 JS 語法、Chromium 模擬 IndexedDB 測試、V3 遷移、1000+ 含縮圖分頁、Discogs 模擬條碼查詢、候選排序、CD 排除、母版資料補全、版本詳細資料、Spotify 模擬配對、批次入庫、既有紀錄只補空欄位及保留金額／品相／核對狀態。真實 Discogs、Spotify、AI API、iPhone 相機及實際持久化尚未測試。
